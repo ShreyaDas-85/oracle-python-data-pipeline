@@ -1,0 +1,41 @@
+import oracledb
+import pandas as pd
+from datetime import datetime
+
+# 1. Connection Details
+# If you used 'Option A' earlier, service_name is 'XEPDB1'
+# If you used 'Option B', user is 'C##poc_user'
+conn_params = {
+    "user": "poc_user",
+    "password": "MyPassword123",
+    "dsn": "localhost:1521/XEPDB1" 
+}
+
+try:
+    # 2. Establish Connection
+    conn = oracledb.connect(**conn_params)
+    cursor = conn.cursor()
+    print("Successfully connected to Oracle Database.")
+
+    # 3. Execute the Stored Procedure
+    # We pass the current date as the input parameter
+    current_date = datetime.now()
+    cursor.callproc("sp_generate_daily_report", [current_date])
+    print(f"Stored Procedure executed for {current_date.date()}.")
+
+    # 4. Fetch data using Pandas
+    query = "SELECT * FROM daily_store_report"
+    df = pd.read_sql(query, conn)
+
+    # 5. Export to Excel
+    file_name = f"Daily_Sales_Report_{datetime.now().strftime('%Y%m%d')}.xlsx"
+    df.to_excel(file_name, index=False)
+    
+    print(f"PoC Complete! File saved as: {file_name}")
+
+except Exception as e:
+    print(f"An error occurred: {e}")
+
+finally:
+    if conn:
+        conn.close()
